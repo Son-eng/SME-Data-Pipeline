@@ -1,0 +1,35 @@
+services:
+  data-warehouse:
+    image: postgres:15-alpine
+    container_name: sme_postgres_db
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: secretpassword
+      POSTGRES_DB: material_prices_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  python-pipeline:
+    build: . 
+    container_name: sme_python_pipeline
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY} 
+      - DB_HOST=data-warehouse           
+      - DB_PORT=5432                     
+    depends_on:
+      - data-warehouse       
+
+  metabase:
+    image: metabase/metabase:latest
+    container_name: sme_metabase
+    ports:
+      - "3000:3000" # Mở cổng 3000 để bạn truy cập trên web
+    depends_on:
+      - data-warehouse
+    restart: unless-stopped            
+
+volumes:
+  pgdata:
